@@ -1,0 +1,56 @@
+name: Release
+
+on:
+  push:
+    tags: ['[0-9]*']          # 1.0, 1.1, 2.0 …
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xsltproc libxml2-utils
+          python -m pip install --quiet -r requirements.txt
+
+      - name: The tag must match the version in the TEI header
+        run: |
+          hdr=$(xmllint --xpath 'string(//*[local-name()="edition"]/@n)' data/ten-great-novels.xml)
+          echo "tag $GITHUB_REF_NAME, header $hdr"
+          [ "$hdr" = "$GITHUB_REF_NAME" ] || exit 1
+
+      - name: Check and build
+        run: |
+          xmllint --noout data/ten-great-novels.xml
+          python3 scripts/consistency.py data/ten-great-novels.xml
+          sh build.sh
+
+      - name: Collect the release assets
+        run: |
+          mkdir -p release
+          cp index.html schema.jsonld query.rq ten-great-novels.graphml \
+             data/ten-great-novels.xml \
+             data/novels-authors-metadata-enriched.tsv \
+             data/respondents-metadata-enriched.tsv release/
+          # written from data/places-coordinates.tsv; missing only if a place had to be
+          # fetched from the Wikidata API and the API could not be reached
+          [ -f correspondents.geojson ] && cp correspondents.geojson release/ || true
+          ls -l release
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+             --generate-notes \
+             release/*
