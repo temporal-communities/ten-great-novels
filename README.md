@@ -55,7 +55,7 @@ Vote Each") and one work counted as a vote that does not appear in the printed r
 | `requirements.txt` | Python dependencies (lxml) |
 | `CITATION.cff` | citation metadata |
 | `.github/workflows/pages.yml` | checks, builds and deploys on every push to `main` |
-| `.github/workflows/release.yml` | on a version tag (e.g. `1.0`): checks that the tag matches the version in the TEI header, builds and publishes a GitHub release with the data files |
+| `.github/workflows/release.yml` | on a version tag (e.g. `1.0.0`): checks that the tag matches the version in the TEI header, builds and publishes a GitHub release with the data files |
 
 ### Columns of `novels-authors-metadata-enriched.tsv`
 
